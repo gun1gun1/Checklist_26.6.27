@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>목표품질 기술서 관리</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ===== 상단 네비게이션 ===== -->
+<header class="navbar">
+  <div class="navbar-brand">📋 품질기술서</div>
+  <nav class="navbar-nav">
+    <a class="nav-link active" data-screen="home"     href="#">홈</a>
+    <a class="nav-link"        data-screen="items"    href="#">검토항목</a>
+    <a class="nav-link"        data-screen="new-spec" href="#">새 기술서</a>
+    <a class="nav-link"        data-screen="spec-list"href="#">기술서 목록</a>
+    <a class="nav-link"        data-screen="settings" href="#">설정</a>
+  </nav>
+</header>
+
+<main class="main-content">
+
+  <!-- ===== 홈 ===== -->
+  <section id="screen-home" class="screen active">
+    <div id="backup-warning" class="alert alert-warning hidden">
+      ⚠️ 마지막 백업으로부터 <strong id="backup-days"></strong>일이 지났습니다.
+      <a href="#" id="goto-backup">지금 백업하기</a>
+    </div>
+    <div class="home-actions">
+      <button class="btn btn-primary btn-lg" data-action="goto-new-spec">＋ 새 기술서 작성</button>
+      <button class="btn btn-secondary btn-lg" data-action="goto-items">검토항목 관리</button>
+    </div>
+    <section class="card-section">
+      <h2 class="section-title">최근 기술서</h2>
+      <div id="recent-specs-list" class="spec-card-grid"></div>
+      <p id="recent-specs-empty" class="empty-msg hidden">아직 작성된 기술서가 없습니다.</p>
+    </section>
+  </section>
+
+  <!-- ===== 검토항목 관리 ===== -->
+  <section id="screen-items" class="screen hidden">
+    <div class="screen-header">
+      <h1>검토항목 관리</h1>
+      <button class="btn btn-primary" id="btn-add-item">＋ 새 항목</button>
+    </div>
+    <div class="toolbar">
+      <div class="tab-group" id="item-cat-tabs">
+        <button class="tab active" data-cat="">전체</button>
+        <button class="tab" data-cat="physical">물성평가</button>
+        <button class="tab" data-cat="functional">기능성 평가</button>
+        <button class="tab" data-cat="stability">보관성능</button>
+      </div>
+      <input class="search-input" id="item-search" type="search" placeholder="항목명, 검사기준 검색…">
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="item-table">
+        <thead>
+          <tr>
+            <th style="width:70px">No.</th>
+            <th>검사항목</th>
+            <th class="col-cat">분류</th>
+            <th class="col-ver">버전</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody id="item-table-body"></tbody>
+      </table>
+      <p id="item-table-empty" class="empty-msg hidden">항목이 없습니다.</p>
+    </div>
+  </section>
+
+  <!-- ===== 새 기술서 작성 (3-step wizard) ===== -->
+  <section id="screen-new-spec" class="screen hidden">
+    <div class="screen-header">
+      <h1>새 기술서 작성</h1>
+    </div>
+    <!-- Step 인디케이터 -->
+    <div class="step-indicator">
+      <div class="step active" data-step="1"><span class="step-num">1</span><span class="step-label">제품명</span></div>
+      <div class="step-line"></div>
+      <div class="step" data-step="2"><span class="step-num">2</span><span class="step-label">항목 선택</span></div>
+      <div class="step-line"></div>
+      <div class="step" data-step="3"><span class="step-num">3</span><span class="step-label">검토 & 저장</span></div>
+    </div>
+
+    <!-- Step 1: 제품명 -->
+    <div class="wizard-step" id="wizard-step-1">
+      <div class="card" style="max-width:480px; margin:0 auto">
+        <div class="form-group">
+          <label class="form-label">제품명 (테마) <span class="required">*</span></label>
+          <input class="form-input" id="spec-product-name" type="text" placeholder="예: 타이어 데코마카, 방명록 펜">
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="btn-step1-next">다음 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: 항목 선택 -->
+    <div class="wizard-step hidden" id="wizard-step-2">
+      <div class="toolbar">
+        <div class="tab-group" id="wizard-cat-tabs">
+          <button class="tab active" data-cat="">전체</button>
+          <button class="tab" data-cat="physical">물성평가</button>
+          <button class="tab" data-cat="functional">기능성 평가</button>
+          <button class="tab" data-cat="stability">보관성능</button>
+        </div>
+        <span id="wizard-selected-count" class="badge badge-primary">0개 선택</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="wizard-item-table">
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox" id="wizard-check-all" title="전체 선택"></th>
+              <th style="width:70px">No.</th>
+              <th>검사항목</th>
+              <th class="col-cat">분류</th>
+            </tr>
+          </thead>
+          <tbody id="wizard-item-body"></tbody>
+        </table>
+      </div>
+      <div class="form-actions wizard-nav">
+        <button class="btn btn-secondary" id="btn-step2-prev">← 이전</button>
+        <button class="btn btn-primary" id="btn-step2-next">다음 →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: 검토 및 저장 -->
+    <div class="wizard-step hidden" id="wizard-step-3">
+      <div class="screen-header" style="margin-bottom:12px">
+        <h2 id="wizard-review-title"></h2>
+        <span id="wizard-review-count" class="badge badge-primary"></span>
+      </div>
+      <p class="help-text">검사기준을 이번 제품 전용으로 수정할 수 있습니다. 비워두면 원본 기준이 사용됩니다.</p>
+      <div id="wizard-review-list"></div>
+      <div class="form-actions wizard-nav">
+        <button class="btn btn-secondary" id="btn-step3-prev">← 이전</button>
+        <button class="btn btn-success" id="btn-step3-save">💾 기술서 저장</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 기술서 목록 ===== -->
+  <section id="screen-spec-list" class="screen hidden">
+    <div class="screen-header">
+      <h1>기술서 목록</h1>
+      <div class="sort-group">
+        <label>정렬:</label>
+        <select id="spec-sort" class="form-select-sm">
+          <option value="newest">최신순</option>
+          <option value="name">제품명순</option>
+        </select>
+      </div>
+    </div>
+    <div id="spec-list-container" class="spec-card-grid"></div>
+    <p id="spec-list-empty" class="empty-msg hidden">작성된 기술서가 없습니다. 새 기술서를 작성해 보세요.</p>
+  </section>
+
+  <!-- ===== 기술서 상세 ===== -->
+  <section id="screen-spec-detail" class="screen hidden">
+    <div class="screen-header">
+      <button class="btn btn-ghost" id="btn-back-to-list">← 목록</button>
+      <div class="spec-detail-actions">
+        <button class="btn btn-primary" id="btn-export-xlsx">📥 엑셀 내보내기</button>
+        <button class="btn btn-secondary" id="btn-print-spec">🖨 인쇄</button>
+        <button class="btn btn-danger" id="btn-delete-spec">삭제</button>
+      </div>
+    </div>
+    <div id="spec-detail-content" class="print-area"></div>
+  </section>
+
+  <!-- ===== 설정 / 백업 ===== -->
+  <section id="screen-settings" class="screen hidden">
+    <div class="screen-header"><h1>설정 / 백업</h1></div>
+    <div class="settings-grid">
+      <div class="card">
+        <h3 class="card-title">저장 현황</h3>
+        <div class="storage-bar-wrap">
+          <div class="storage-bar"><div id="storage-bar-fill" class="storage-bar-fill"></div></div>
+          <span id="storage-usage-label">계산 중…</span>
+        </div>
+        <p class="help-text">마지막 백업: <strong id="last-backup-label">없음</strong></p>
+      </div>
+      <div class="card">
+        <h3 class="card-title">데이터 백업</h3>
+        <p class="help-text">전체 데이터(검토항목 + 기술서)를 JSON 파일로 내보냅니다.</p>
+        <button class="btn btn-primary" id="btn-backup">📤 전체 백업 (.json)</button>
+      </div>
+      <div class="card">
+        <h3 class="card-title">데이터 복원</h3>
+        <p class="help-text">백업 파일로 복원하면 <strong>현재 데이터가 모두 덮어씌워집니다.</strong></p>
+        <label class="btn btn-secondary" style="cursor:pointer">
+          📥 JSON 파일로 복원
+          <input type="file" id="restore-file-input" accept=".json" style="display:none">
+        </label>
+      </div>
+    </div>
+  </section>
+
+</main><!-- /main-content -->
+
+<!-- ===== 검토항목 편집 슬라이드 패널 ===== -->
+<div id="item-panel" class="panel hidden">
+  <div class="panel-overlay" id="panel-overlay"></div>
+  <div class="panel-body">
+    <div class="panel-header">
+      <h2 id="panel-title">항목 편집</h2>
+      <button class="btn btn-ghost panel-close" id="btn-panel-close">✕</button>
+    </div>
+    <div class="panel-tabs">
+      <button class="tab active" data-panel-tab="form">편집</button>
+      <button class="tab" data-panel-tab="history">버전 이력</button>
+    </div>
+
+    <!-- 편집 폼 -->
+    <div id="panel-tab-form" class="panel-tab-content">
+      <input type="hidden" id="item-edit-id">
+      <div class="form-group">
+        <label class="form-label">분류 <span class="required">*</span></label>
+        <select class="form-select" id="item-edit-category">
+          <option value="physical">1. 물성평가</option>
+          <option value="functional">2. 기능성 평가</option>
+          <option value="stability">3. 보관성능</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:0 0 90px">
+          <label class="form-label">No.</label>
+          <input class="form-input" id="item-edit-no" type="text" placeholder="1.0">
+        </div>
+        <div class="form-group" style="flex:1">
+          <label class="form-label">검사항목(대) <span class="required">*</span></label>
+          <input class="form-input" id="item-edit-name" type="text" placeholder="예: 점도, 수동 필기">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">검사항목(소)</label>
+        <input class="form-input" id="item-edit-sub" type="text" placeholder="예: 활선, 방향선 (없으면 비워두세요)">
+      </div>
+      <div class="form-group">
+        <label class="form-label">검사기준 <span class="required">*</span></label>
+        <textarea class="form-textarea" id="item-edit-criteria" rows="6" placeholder="측정방법 및 합부판정 기준을 입력하세요"></textarea>
+      </div>
+      <div class="form-group" id="edit-memo-group" style="display:none">
+        <label class="form-label">변경 메모</label>
+        <input class="form-input" id="item-edit-memo" type="text" placeholder="변경 이유 (선택)">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-danger" id="btn-item-deactivate" style="display:none">🗑 숨기기</button>
+        <button class="btn btn-secondary" id="btn-panel-cancel">취소</button>
+        <button class="btn btn-primary" id="btn-item-save">저장</button>
+      </div>
+    </div>
+
+    <!-- 버전 이력 -->
+    <div id="panel-tab-history" class="panel-tab-content hidden">
+      <div id="history-list" class="history-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 확인 모달 ===== -->
+<div id="modal" class="modal hidden">
+  <div class="modal-backdrop" id="modal-backdrop"></div>
+  <div class="modal-box">
+    <p id="modal-message"></p>
+    <div class="form-actions">
+      <button class="btn btn-secondary" id="modal-cancel">취소</button>
+      <button class="btn btn-danger" id="modal-confirm">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 토스트 알림 ===== -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- ===== 시드 데이터 로드 모달 ===== -->
+<div id="seed-modal" class="modal hidden">
+  <div class="modal-backdrop"></div>
+  <div class="modal-box">
+    <h3>초기 데이터 불러오기</h3>
+    <p>엑셀 원본에서 추출한 <strong>49개 검토항목</strong>을 DB에 등록할까요?<br>
+    이후 항목을 추가·수정할 수 있습니다.</p>
+    <div class="form-actions">
+      <button class="btn btn-secondary" id="seed-skip">건너뛰기</button>
+      <button class="btn btn-primary" id="seed-load">불러오기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== JS 로드 ===== -->
+<script src="lib/xlsx.min.js"></script>
+<script src="js/store.js"></script>
+<script src="js/items.js"></script>
+<script src="js/specs.js"></script>
+<script src="js/export.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/ui.js"></script>
+
+</body>
+</html>
